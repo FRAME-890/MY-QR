@@ -676,7 +676,37 @@
     });
 
     downloadBtn.addEventListener("click", () => {
-      qrCode.download({ name: `qrcode_${Date.now()}`, extension: "png" });
+      // Preview canvas is only 160–300px (whatever the slider is set to),
+      // so exporting it directly looks blurry/pixelated when opened at full size.
+      // Build a separate, high-resolution instance with the same settings
+      // and download that instead — the library redraws it sharp at this size,
+      // it isn't just a scaled-up copy of the small preview.
+      const exportSize = 1024;
+      const hiResQR = new QRCodeStyling({
+        width: exportSize,
+        height: exportSize,
+        type: "canvas",
+        data: qrData.value || " ",
+        image: logoUrl,
+        dotsOptions: {
+          color: colorFg.value,
+          type: selectedDotStyle
+        },
+        backgroundOptions: {
+          color: colorBg.value,
+        },
+        imageOptions: {
+          crossOrigin: "anonymous",
+          margin: 6,
+          imageSize: 0.3
+        },
+        cornersSquareOptions: {
+          type: selectedCornerStyle,
+          color: colorFg.value
+        }
+      });
+
+      hiResQR.download({ name: `qrcode_${Date.now()}`, extension: "png" });
     });
   </script>
 </body>
