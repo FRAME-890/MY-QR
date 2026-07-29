@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>MY QR</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23ffffff'/><text x='50%' y='26' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='20' fill='%238b5cf6'>MY</text><text x='50%' y='46' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='20' fill='%238b5cf6'>QR</text></svg>">
+  <!-- Google Fonts & Font Awesome Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- qr-code-styling Library -->
+  <script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+
+  <style>
+    :root {
+      --bg-color: #f1f5f9;
+      --card-bg: #ffffff;
+      --preview-bg: #f8fafc;
+      --text-main: #0f172a;
+      --text-sub: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --border: #e2e8f0;
+      --selected-bg: #eef2ff;
+      --selected-border: #6366f1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', 'Sarabun', sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100svh;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem 1rem;
+      padding: max(1.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    }
+
+    /* Outer Wrapper - Responsive across phones/tablets/desktop */
+    .app-container {
+      background: var(--card-bg);
+      width: 100%;
+      max-width: 980px;
+      height: min(850px, 92vh);
+      height: min(850px, 92dvh);
+      border-radius: 1.5rem;
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.12);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .app-container {
+        display: grid;
+        grid-template-columns: 1.2fr 0.9fr;
+      }
+    }
+
+    /* On small phones, let the card grow with content instead of being squeezed
+       into a fixed height (avoids cramped controls / tiny QR preview). */
+    @media (max-width: 480px) {
+      body {
+        align-items: flex-start;
+        padding: 0.75rem;
+        padding-top: max(0.75rem, env(safe-area-inset-top));
+      }
+      .app-container {
+        height: auto;
+        max-height: none;
+        border-radius: 1.1rem;
+      }
+    }
+
+    /* Left Controls Side - scrolls independently on tablet/desktop */
+    .controls-side {
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      height: 100%;
+      min-width: 0;
+    }
+
+    @media (max-width: 767px) {
+      .controls-side {
+        height: auto;
+        overflow-y: visible;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .controls-side {
+        padding: 1.25rem;
+        gap: 1.1rem;
+      }
+    }
+
+    /* Custom Scrollbar */
+    .controls-side::-webkit-scrollbar {
+      width: 6px;
+    }
+    .controls-side::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 10px;
+    }
+
+    /* Right Preview Side */
+    .preview-side {
+      padding: 2rem;
+      background: var(--preview-bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      height: 100%;
+      min-width: 0;
+    }
+
+    @media (max-width: 767px) {
+      .preview-side {
+        height: auto;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .preview-side {
+        padding: 1.25rem;
+        gap: 1rem;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .preview-side {
+        border-top: none;
+        border-left: 1px solid var(--border);
+      }
+    }
+
+    .header h1 {
+      font-size: clamp(1.1rem, 1rem + 0.6vw, 1.35rem);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--text-main);
+    }
+
+    .header h1 i {
+      color: var(--primary);
+      background: #e0e7ff;
+      padding: 0.5rem;
+      border-radius: 0.75rem;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+
+    .form-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      /* 16px prevents iOS Safari from auto-zooming on focus */
+      font-size: 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 0.75rem;
+      outline: none;
+      transition: all 0.2s;
+      background: #f8fafc;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 360px) {
+      .row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .color-picker-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      border: 1.5px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.4rem 0.75rem;
+      background: #f8fafc;
+      min-width: 0;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      border: none;
+      width: 28px;
+      height: 28px;
+      min-width: 28px;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 0.5rem; }
+
+    .val-badge {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      background: #f1f5f9;
+      padding: 0.15rem 0.4rem;
+      border-radius: 0.4rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Visual Grid Selection Cards */
+    .style-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+    }
+
+    @media (max-width: 360px) {
+      .style-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .style-card {
+      border: 1.5px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.65rem 0.4rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      background: white;
+      transition: all 0.2s ease;
+      user-select: none;
+      /* comfortable touch target on mobile */
+      min-height: 44px;
+    }
+
+    .style-card:hover {
+      border-color: var(--selected-border);
+      background: var(--selected-bg);
+    }
+
+    .style-card:active {
+      transform: scale(0.97);
+    }
+
+    .style-card.active {
+      border-color: var(--selected-border);
+      background: var(--selected-bg);
+      box-shadow: 0 0 0 2px var(--selected-border);
+    }
+
+    .style-card span {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-sub);
+      text-align: center;
+    }
+
+    .style-card.active span {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* Previews inside Cards */
+    .preview-shape {
+      width: 22px;
+      height: 22px;
+      background: var(--text-main);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .shape-square { border-radius: 0; }
+    .shape-rounded { border-radius: 5px; }
+    .shape-dots { border-radius: 50%; }
+    .shape-classy { border-radius: 8px 0 8px 0; }
+    .shape-classy-rounded { border-radius: 10px 2px 10px 2px; }
+    .shape-extra-rounded { border-radius: 8px; }
+
+    .shape-corner-square { border: 3px solid var(--text-main); width: 22px; height: 22px; flex-shrink: 0; }
+    .shape-corner-dot { border: 3px solid var(--text-main); border-radius: 50%; width: 22px; height: 22px; flex-shrink: 0; }
+    .shape-corner-extra-rounded { border: 3px solid var(--text-main); border-radius: 7px; width: 22px; height: 22px; flex-shrink: 0; }
+
+    /* File Input UI */
+    .file-input-wrapper {
+      position: relative;
+      max-width: 100%;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      max-width: 100%;
+      padding: 0.65rem 0.8rem;
+      font-size: 0.85rem;
+      border: 1.5px dashed var(--border);
+      border-radius: 0.75rem;
+      background: #f8fafc;
+      outline: none;
+      cursor: pointer;
+      transition: border 0.2s;
+    }
+
+    input[type="file"]:hover {
+      border-color: var(--primary);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      /* larger hit area on touch */
+      height: 28px;
+    }
+
+    /* QR Code Display Container */
+    .qr-box {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 1.5rem;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease;
+      max-width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .qr-box:hover {
+        transform: scale(1.02);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .qr-box {
+        padding: 1rem;
+        border-radius: 1.1rem;
+      }
+    }
+
+    /* Keep the generated QR canvas/svg from ever overflowing the card,
+       regardless of the pixel size set via JS */
+    #canvas-container {
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #canvas-container canvas,
+    #canvas-container svg,
+    #canvas-container img {
+      max-width: 100%;
+      height: auto !important;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 0.85rem;
+      border: none;
+      border-radius: 0.75rem;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+      box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2);
+      /* comfortable tap target */
+      min-height: 46px;
+    }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:active { background: var(--primary-hover); transform: scale(0.99); }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: #ef4444;
+      border: 1px solid #fee2e2;
+      box-shadow: none;
+    }
+    .btn-secondary:hover { background: #fef2f2; }
+    .btn-secondary:active { transform: scale(0.99); }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- ฝั่งปรับแต่ง (Scrollable Left) -->
+    <div class="controls-side">
+      <div class="header">
+        <h1><i class="fa-solid fa-wand-magic-sparkles"></i> ปรับแต่ง QR CODE</h1>
+      </div>
+
+      <div class="form-group">
+        <label for="qr-data">ข้อความ หรือ URL</label>
+        <input type="text" id="qr-data" value="MY QR" placeholder="ป้อนข้อความหรือวาง URL...">
+      </div>
+
+      <div class="row-2">
+        <div class="form-group">
+          <label for="color-fg">สีจุด QR</label>
+          <div class="color-picker-wrapper">
+            <input type="color" id="color-fg" value="#0f172a">
+            <span id="fg-val" class="val-badge">#0f172a</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="color-bg">สีพื้นหลัง</label>
+          <div class="color-picker-wrapper">
+            <input type="color" id="color-bg" value="#ffffff">
+            <span id="bg-val" class="val-badge">#ffffff</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- รูปแบบจุด -->
+      <div class="form-group">
+        <label>รูปแบบจุด (Dot Style)</label>
+        <div class="style-grid" id="dots-grid">
+          <div class="style-card active" data-value="rounded">
+            <div class="preview-shape shape-rounded"></div>
+            <span>มุมมน</span>
+          </div>
+          <div class="style-card" data-value="dots">
+            <div class="preview-shape shape-dots"></div>
+            <span>วงกลม</span>
+          </div>
+          <div class="style-card" data-value="square">
+            <div class="preview-shape shape-square"></div>
+            <span>สี่เหลี่ยม</span>
+          </div>
+          <div class="style-card" data-value="classy">
+            <div class="preview-shape shape-classy"></div>
+            <span>คลาสสิก</span>
+          </div>
+          <div class="style-card" data-value="classy-rounded">
+            <div class="preview-shape shape-classy-rounded"></div>
+            <span>คลาสสิกมน</span>
+          </div>
+          <div class="style-card" data-value="extra-rounded">
+            <div class="preview-shape shape-extra-rounded"></div>
+            <span>สี่เหลี่ยมมน</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- รูปแบบกรอบมุม -->
+      <div class="form-group">
+        <label>รูปแบบกรอบมุม (Corner Style)</label>
+        <div class="style-grid" id="corners-grid">
+          <div class="style-card active" data-value="extra-rounded">
+            <div class="shape-corner-extra-rounded"></div>
+            <span>ขอบมน</span>
+          </div>
+          <div class="style-card" data-value="dot">
+            <div class="shape-corner-dot"></div>
+            <span>วงกลม</span>
+          </div>
+          <div class="style-card" data-value="square">
+            <div class="shape-corner-square"></div>
+            <span>สี่เหลี่ยม</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="qr-size">ขนาดพรีวิว <span id="size-val" class="val-badge">220px</span></label>
+        <input type="range" id="qr-size" min="160" max="300" value="220" step="10">
+      </div>
+
+      <div class="form-group" style="padding-bottom: 1rem;">
+        <label for="logo-file">โลโก้ตรงกลาง (อัปโหลดรูปภาพ)</label>
+        <div class="file-input-wrapper">
+          <input type="file" id="logo-file" accept="image/*">
+        </div>
+      </div>
+    </div>
+
+    <!-- ฝั่งพรีวิวและดาวน์โหลด (Right Fixed) -->
+    <div class="preview-side">
+      <div class="qr-box">
+        <div id="canvas-container"></div>
+      </div>
+
+      <div style="width: 100%; max-width: 260px; display: flex; flex-direction: column; gap: 0.6rem;">
+        <button class="btn btn-primary" id="download-btn">
+          <i class="fa-solid fa-download"></i> ดาวน์โหลดรูปภาพ
+        </button>
+        <button class="btn btn-secondary" id="reset-logo-btn" style="display: none;">
+          <i class="fa-solid fa-trash"></i> ลบโลโก้ออก
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let logoUrl = "";
+    let selectedDotStyle = "rounded";
+    let selectedCornerStyle = "extra-rounded";
+
+    // Initialize QR Code Styling Object
+    const qrCode = new QRCodeStyling({
+      width: 220,
+      height: 220,
+      type: "canvas",
+      data: "MY QR",
+      image: "",
+      dotsOptions: {
+        color: "#0f172a",
+        type: selectedDotStyle
+      },
+      backgroundOptions: {
+        color: "#ffffff",
+      },
+      imageOptions: {
+        crossOrigin: "anonymous",
+        margin: 6,
+        imageSize: 0.3
+      },
+      cornersSquareOptions: {
+        type: selectedCornerStyle,
+        color: "#0f172a"
+      }
+    });
+
+    qrCode.append(document.getElementById("canvas-container"));
+
+    // DOM Elements
+    const qrData = document.getElementById("qr-data");
+    const colorFg = document.getElementById("color-fg");
+    const colorBg = document.getElementById("color-bg");
+    const fgVal = document.getElementById("fg-val");
+    const bgVal = document.getElementById("bg-val");
+    const qrSize = document.getElementById("qr-size");
+    const sizeVal = document.getElementById("size-val");
+    const logoFile = document.getElementById("logo-file");
+    const resetLogoBtn = document.getElementById("reset-logo-btn");
+    const downloadBtn = document.getElementById("download-btn");
+
+    function updateQR() {
+      const size = parseInt(qrSize.value);
+      qrCode.update({
+        width: size,
+        height: size,
+        data: qrData.value || " ",
+        image: logoUrl,
+        dotsOptions: {
+          color: colorFg.value,
+          type: selectedDotStyle
+        },
+        backgroundOptions: {
+          color: colorBg.value,
+        },
+        cornersSquareOptions: {
+          type: selectedCornerStyle,
+          color: colorFg.value
+        }
+      });
+    }
+
+    // Dot Style Cards Listener
+    document.querySelectorAll('#dots-grid .style-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('#dots-grid .style-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        selectedDotStyle = card.getAttribute('data-value');
+        updateQR();
+      });
+    });
+
+    // Corner Style Cards Listener
+    document.querySelectorAll('#corners-grid .style-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('#corners-grid .style-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        selectedCornerStyle = card.getAttribute('data-value');
+        updateQR();
+      });
+    });
+
+    // Input Listeners
+    qrData.addEventListener("input", updateQR);
+
+    colorFg.addEventListener("input", (e) => {
+      fgVal.textContent = e.target.value;
+      updateQR();
+    });
+
+    colorBg.addEventListener("input", (e) => {
+      bgVal.textContent = e.target.value;
+      updateQR();
+    });
+
+    qrSize.addEventListener("input", (e) => {
+      sizeVal.textContent = `${e.target.value}px`;
+      updateQR();
+    });
+
+    logoFile.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          logoUrl = event.target.result;
+          resetLogoBtn.style.display = "flex";
+          updateQR();
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    resetLogoBtn.addEventListener("click", () => {
+      logoUrl = "";
+      logoFile.value = "";
+      resetLogoBtn.style.display = "none";
+      updateQR();
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      qrCode.download({ name: `qrcode_${Date.now()}`, extension: "png" });
+    });
+  </script>
+</body>
+</html>
