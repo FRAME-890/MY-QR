@@ -460,7 +460,7 @@
     .btn-secondary:hover { background: #fef2f2; }
     .btn-secondary:active { transform: scale(0.99); }
 
-    /* Modal for Camera QR Scanner */
+    /* Modals CSS */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -537,8 +537,17 @@
       background: #000;
     }
 
-    #reader video {
-      object-fit: cover;
+    /* Result Modal Box */
+    .result-box {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1rem;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      word-break: break-all;
+      max-height: 200px;
+      overflow-y: auto;
     }
   </style>
 </head>
@@ -667,6 +676,25 @@
     </div>
   </div>
 
+  <!-- Modal แสดงผลลัพธ์ข้อความที่สแกนได้ (กรณีไม่ใช่ URL) -->
+  <div class="modal-overlay" id="result-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2><i class="fa-solid fa-file-lines" style="color: var(--primary);"></i> ผลการสแกน</h2>
+        <button class="btn-close" id="close-result-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="result-box" id="result-text"></div>
+      <div style="display: flex; gap: 0.5rem;">
+        <button class="btn btn-primary" id="copy-text-btn">
+          <i class="fa-solid fa-copy"></i> คัดลอกข้อความ
+        </button>
+        <button class="btn btn-primary" id="search-text-btn" style="background: #0284c7;">
+          <i class="fa-solid fa-magnifying-glass"></i> ค้นหา
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let logoUrl = "";
     let selectedDotStyle = "rounded";
@@ -717,6 +745,13 @@
     const closeScannerBtn = document.getElementById("close-scanner-btn");
     const scannerModal = document.getElementById("scanner-modal");
 
+    // Result Modal DOM Elements
+    const resultModal = document.getElementById("result-modal");
+    const resultText = document.getElementById("result-text");
+    const closeResultBtn = document.getElementById("close-result-btn");
+    const copyTextBtn = document.getElementById("copy-text-btn");
+    const searchTextBtn = document.getElementById("search-text-btn");
+
     function updateQR() {
       const size = parseInt(qrSize.value);
       qrCode.update({
@@ -738,7 +773,7 @@
       });
     }
 
-    // Dot Style Cards Listener
+    // Style listeners
     document.querySelectorAll('#dots-grid .style-card').forEach(card => {
       card.addEventListener('click', () => {
         document.querySelectorAll('#dots-grid .style-card').forEach(c => c.classList.remove('active'));
@@ -748,7 +783,6 @@
       });
     });
 
-    // Corner Style Cards Listener
     document.querySelectorAll('#corners-grid .style-card').forEach(card => {
       card.addEventListener('click', () => {
         document.querySelectorAll('#corners-grid .style-card').forEach(c => c.classList.remove('active'));
@@ -758,23 +792,10 @@
       });
     });
 
-    // Input Listeners
     qrData.addEventListener("input", updateQR);
-
-    colorFg.addEventListener("input", (e) => {
-      fgVal.textContent = e.target.value;
-      updateQR();
-    });
-
-    colorBg.addEventListener("input", (e) => {
-      bgVal.textContent = e.target.value;
-      updateQR();
-    });
-
-    qrSize.addEventListener("input", (e) => {
-      sizeVal.textContent = `${e.target.value}px`;
-      updateQR();
-    });
+    colorFg.addEventListener("input", (e) => { fgVal.textContent = e.target.value; updateQR(); });
+    colorBg.addEventListener("input", (e) => { bgVal.textContent = e.target.value; updateQR(); });
+    qrSize.addEventListener("input", (e) => { sizeVal.textContent = `${e.target.value}px`; updateQR(); });
 
     logoFile.addEventListener("change", (e) => {
       const file = e.target.files[0];
@@ -804,26 +825,23 @@
         type: "canvas",
         data: qrData.value || " ",
         image: logoUrl,
-        dotsOptions: {
-          color: colorFg.value,
-          type: selectedDotStyle
-        },
-        backgroundOptions: {
-          color: colorBg.value,
-        },
-        imageOptions: {
-          crossOrigin: "anonymous",
-          margin: 6,
-          imageSize: 0.3
-        },
-        cornersSquareOptions: {
-          type: selectedCornerStyle,
-          color: colorFg.value
-        }
+        dotsOptions: { color: colorFg.value, type: selectedDotStyle },
+        backgroundOptions: { color: colorBg.value },
+        imageOptions: { crossOrigin: "anonymous", margin: 6, imageSize: 0.3 },
+        cornersSquareOptions: { type: selectedCornerStyle, color: colorFg.value }
       });
-
       hiResQR.download({ name: `qrcode_${Date.now()}`, extension: "png" });
     });
+
+    // --- Helper function: Check if text is valid URL ---
+    function isValidUrl(string) {
+      try {
+        const url = new URL(string);
+        return url.protocol === "http:" || url.protocol === "https:";
+      } catch (_) {
+        return false;
+      }
+    }
 
     // --- Scanner Logic ---
     function stopScanner() {
@@ -832,7 +850,6 @@
           html5QrCode.clear();
           scannerModal.classList.remove("active");
         }).catch(err => {
-          console.error("Failed to stop scanner: ", err);
           scannerModal.classList.remove("active");
         });
       } else {
@@ -843,21 +860,25 @@
     openScannerBtn.addEventListener("click", () => {
       scannerModal.classList.add("active");
       html5QrCode = new Html5Qrcode("reader");
-
       const config = { fps: 10, qrbox: { width: 220, height: 220 } };
 
       html5QrCode.start(
         { facingMode: "environment" },
         config,
         (decodedText) => {
-          // สแกนสำเร็จ: นำข้อความไปใส่ในช่อง Input และอัปเดต QR Code
-          qrData.value = decodedText;
-          updateQR();
           stopScanner();
+
+          // ตรวจสอบว่าเป็น URL หรือไม่
+          if (isValidUrl(decodedText)) {
+            // เปิดลิงก์แท็บใหม่ทันที
+            window.open(decodedText, "_blank");
+          } else {
+            // หากเป็นข้อความทั่วไป ให้เปิด Modal แสดงผลลัพธ์
+            resultText.textContent = decodedText;
+            resultModal.classList.add("active");
+          }
         },
-        (errorMessage) => {
-          // ข้าม error ขณะกำลังค้นหาเฟรม
-        }
+        (errorMessage) => {}
       ).catch(err => {
         alert("ไม่สามารถเข้าถึงกล้องได้: " + err);
         scannerModal.classList.remove("active");
@@ -865,11 +886,19 @@
     });
 
     closeScannerBtn.addEventListener("click", stopScanner);
+    scannerModal.addEventListener("click", (e) => { if (e.target === scannerModal) stopScanner(); });
 
-    scannerModal.addEventListener("click", (e) => {
-      if (e.target === scannerModal) {
-        stopScanner();
-      }
+    // --- Result Modal Handlers ---
+    closeResultBtn.addEventListener("click", () => resultModal.classList.remove("active"));
+    
+    copyTextBtn.addEventListener("click", () => {
+      navigator.clipboard.writeText(resultText.textContent);
+      alert("คัดลอกข้อความแล้ว!");
+    });
+
+    searchTextBtn.addEventListener("click", () => {
+      const query = encodeURIComponent(resultText.textContent);
+      window.open(`https://www.google.com/search?q=${query}`, "_blank");
     });
   </script>
 </body>
