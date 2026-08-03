@@ -9,8 +9,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-  <!-- qr-code-styling Library -->
+  <!-- Libraries -->
   <script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
   <style>
     :root {
@@ -50,7 +51,6 @@
       padding: max(1.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
     }
 
-    /* Outer Wrapper - Responsive across phones/tablets/desktop */
     .app-container {
       background: var(--card-bg);
       width: 100%;
@@ -72,8 +72,6 @@
       }
     }
 
-    /* On small phones, let the card grow with content instead of being squeezed
-       into a fixed height (avoids cramped controls / tiny QR preview). */
     @media (max-width: 480px) {
       body {
         align-items: flex-start;
@@ -87,7 +85,6 @@
       }
     }
 
-    /* Left Controls Side - scrolls independently on tablet/desktop */
     .controls-side {
       padding: 2rem;
       display: flex;
@@ -113,7 +110,6 @@
       }
     }
 
-    /* Custom Scrollbar */
     .controls-side::-webkit-scrollbar {
       width: 6px;
     }
@@ -122,7 +118,6 @@
       border-radius: 10px;
     }
 
-    /* Right Preview Side */
     .preview-side {
       padding: 2rem;
       background: var(--preview-bg);
@@ -156,6 +151,15 @@
       }
     }
 
+    /* Header Container with Scan Button */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      width: 100%;
+    }
+
     .header h1 {
       font-size: clamp(1.1rem, 1rem + 0.6vw, 1.35rem);
       font-weight: 700;
@@ -172,6 +176,32 @@
       border-radius: 0.75rem;
       font-size: 1.1rem;
       flex-shrink: 0;
+    }
+
+    .btn-scan {
+      background: #e0e7ff;
+      color: var(--primary);
+      border: none;
+      padding: 0.5rem 0.85rem;
+      border-radius: 0.75rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-scan:hover {
+      background: #c7d2fe;
+      color: var(--primary-hover);
+    }
+
+    .btn-scan:active {
+      transform: scale(0.96);
     }
 
     .form-group {
@@ -195,7 +225,6 @@
     input[type="text"] {
       width: 100%;
       padding: 0.75rem 1rem;
-      /* 16px prevents iOS Safari from auto-zooming on focus */
       font-size: 16px;
       border: 1.5px solid var(--border);
       border-radius: 0.75rem;
@@ -259,7 +288,6 @@
       white-space: nowrap;
     }
 
-    /* Visual Grid Selection Cards */
     .style-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -284,7 +312,6 @@
       background: white;
       transition: all 0.2s ease;
       user-select: none;
-      /* comfortable touch target on mobile */
       min-height: 44px;
     }
 
@@ -315,7 +342,6 @@
       font-weight: 700;
     }
 
-    /* Previews inside Cards */
     .preview-shape {
       width: 22px;
       height: 22px;
@@ -335,7 +361,6 @@
     .shape-corner-dot { border: 3px solid var(--text-main); border-radius: 50%; width: 22px; height: 22px; flex-shrink: 0; }
     .shape-corner-extra-rounded { border: 3px solid var(--text-main); border-radius: 7px; width: 22px; height: 22px; flex-shrink: 0; }
 
-    /* File Input UI */
     .file-input-wrapper {
       position: relative;
       max-width: 100%;
@@ -362,11 +387,9 @@
       width: 100%;
       accent-color: var(--primary);
       cursor: pointer;
-      /* larger hit area on touch */
       height: 28px;
     }
 
-    /* QR Code Display Container */
     .qr-box {
       background: white;
       padding: 1.5rem;
@@ -393,8 +416,6 @@
       }
     }
 
-    /* Keep the generated QR canvas/svg from ever overflowing the card,
-       regardless of the pixel size set via JS */
     #canvas-container {
       max-width: 100%;
       display: flex;
@@ -423,7 +444,6 @@
       gap: 0.5rem;
       transition: all 0.2s;
       box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2);
-      /* comfortable tap target */
       min-height: 46px;
     }
 
@@ -439,6 +459,87 @@
     }
     .btn-secondary:hover { background: #fef2f2; }
     .btn-secondary:active { transform: scale(0.99); }
+
+    /* Modal for Camera QR Scanner */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.25s ease;
+      padding: 1rem;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 1.25rem;
+      padding: 1.5rem;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      transform: translateY(15px);
+      transition: transform 0.25s ease;
+    }
+
+    .modal-overlay.active .modal-card {
+      transform: translateY(0);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-close {
+      background: transparent;
+      border: none;
+      font-size: 1.2rem;
+      color: var(--text-sub);
+      cursor: pointer;
+      padding: 0.2rem 0.5rem;
+      border-radius: 0.5rem;
+      transition: background 0.2s;
+    }
+
+    .btn-close:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+    }
+
+    #reader {
+      width: 100%;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #reader video {
+      object-fit: cover;
+    }
   </style>
 </head>
 <body>
@@ -448,6 +549,9 @@
     <div class="controls-side">
       <div class="header">
         <h1><i class="fa-solid fa-wand-magic-sparkles"></i> ปรับแต่ง QR CODE</h1>
+        <button class="btn-scan" id="open-scanner-btn">
+          <i class="fa-solid fa-qrcode"></i> สแกน QR
+        </button>
       </div>
 
       <div class="form-group">
@@ -552,10 +656,22 @@
     </div>
   </div>
 
+  <!-- Modal สำหรับสแกน QR Code -->
+  <div class="modal-overlay" id="scanner-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2><i class="fa-solid fa-camera" style="color: var(--primary);"></i> สแกน QR Code</h2>
+        <button class="btn-close" id="close-scanner-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="reader"></div>
+    </div>
+  </div>
+
   <script>
     let logoUrl = "";
     let selectedDotStyle = "rounded";
     let selectedCornerStyle = "extra-rounded";
+    let html5QrCode = null;
 
     // Initialize QR Code Styling Object
     const qrCode = new QRCodeStyling({
@@ -595,6 +711,11 @@
     const logoFile = document.getElementById("logo-file");
     const resetLogoBtn = document.getElementById("reset-logo-btn");
     const downloadBtn = document.getElementById("download-btn");
+
+    // Scanner DOM Elements
+    const openScannerBtn = document.getElementById("open-scanner-btn");
+    const closeScannerBtn = document.getElementById("close-scanner-btn");
+    const scannerModal = document.getElementById("scanner-modal");
 
     function updateQR() {
       const size = parseInt(qrSize.value);
@@ -676,11 +797,6 @@
     });
 
     downloadBtn.addEventListener("click", () => {
-      // Preview canvas is only 160–300px (whatever the slider is set to),
-      // so exporting it directly looks blurry/pixelated when opened at full size.
-      // Build a separate, high-resolution instance with the same settings
-      // and download that instead — the library redraws it sharp at this size,
-      // it isn't just a scaled-up copy of the small preview.
       const exportSize = 1024;
       const hiResQR = new QRCodeStyling({
         width: exportSize,
@@ -707,6 +823,53 @@
       });
 
       hiResQR.download({ name: `qrcode_${Date.now()}`, extension: "png" });
+    });
+
+    // --- Scanner Logic ---
+    function stopScanner() {
+      if (html5QrCode) {
+        html5QrCode.stop().then(() => {
+          html5QrCode.clear();
+          scannerModal.classList.remove("active");
+        }).catch(err => {
+          console.error("Failed to stop scanner: ", err);
+          scannerModal.classList.remove("active");
+        });
+      } else {
+        scannerModal.classList.remove("active");
+      }
+    }
+
+    openScannerBtn.addEventListener("click", () => {
+      scannerModal.classList.add("active");
+      html5QrCode = new Html5Qrcode("reader");
+
+      const config = { fps: 10, qrbox: { width: 220, height: 220 } };
+
+      html5QrCode.start(
+        { facingMode: "environment" },
+        config,
+        (decodedText) => {
+          // สแกนสำเร็จ: นำข้อความไปใส่ในช่อง Input และอัปเดต QR Code
+          qrData.value = decodedText;
+          updateQR();
+          stopScanner();
+        },
+        (errorMessage) => {
+          // ข้าม error ขณะกำลังค้นหาเฟรม
+        }
+      ).catch(err => {
+        alert("ไม่สามารถเข้าถึงกล้องได้: " + err);
+        scannerModal.classList.remove("active");
+      });
+    });
+
+    closeScannerBtn.addEventListener("click", stopScanner);
+
+    scannerModal.addEventListener("click", (e) => {
+      if (e.target === scannerModal) {
+        stopScanner();
+      }
     });
   </script>
 </body>
