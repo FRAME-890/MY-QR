@@ -666,6 +666,7 @@
     }
 
     .mode-hint {
+      word-break: break-all;
       font-size: 0.75rem;
       color: var(--text-sub);
       line-height: 1.5;
@@ -927,29 +928,38 @@
     let selectedMode = "direct";
     const modeHint = document.getElementById("mode-hint");
 
+    // แปลงข้อความที่พิมพ์เป็นลิงก์ (ถ้าพิมพ์แค่ google.com จะเติม https:// ให้)
+    function normalizeUrl(text) {
+      const t = text.trim();
+      if (isValidUrl(t)) return t;
+      if (/^[^\s/]+\.[^\s/]{2,}(\/\S*)?$/.test(t) && isValidUrl("https://" + t)) return "https://" + t;
+      return "";
+    }
+
     // สร้างข้อมูลที่จะฝังใน QR ตามโหมดที่เลือก
     function getQrData() {
-      const text = qrData.value.trim();
-      if (selectedMode === "via-site" && isValidUrl(text) && location.protocol !== "file:") {
-        const base = location.origin + location.pathname;
-        return `${base}?go=${encodeURIComponent(text)}`;
+      if (selectedMode === "via-site" && location.protocol !== "file:") {
+        const target = normalizeUrl(qrData.value);
+        if (target) {
+          const base = location.origin + location.pathname;
+          return `${base}?go=${encodeURIComponent(target)}`;
+        }
       }
       return qrData.value || " ";
     }
 
     function updateModeHint() {
-      const text = qrData.value.trim();
       modeHint.classList.remove("warn");
       if (selectedMode === "direct") {
         modeHint.textContent = "สแกนแล้วไปที่ลิงก์ปลายทางทันที";
       } else if (location.protocol === "file:") {
-        modeHint.textContent = "ต้องอัปโหลดเว็บนี้ขึ้นออนไลน์ก่อนจึงจะใช้โหมดนี้ได้ (ตอนนี้เปิดจากไฟล์ในเครื่อง QR จะเป็นลิงก์ตรง)";
+        modeHint.textContent = "ต้องเปิดจากเว็บที่ออนไลน์แล้วเท่านั้น (ตอนนี้เปิดจากไฟล์ในเครื่อง QR จะเป็นลิงก์ตรง)";
         modeHint.classList.add("warn");
-      } else if (!isValidUrl(text)) {
-        modeHint.textContent = "โหมดนี้ใช้ได้กับลิงก์ที่ขึ้นต้นด้วย http:// หรือ https:// เท่านั้น (ตอนนี้ QR จะเป็นข้อความธรรมดา)";
+      } else if (!normalizeUrl(qrData.value)) {
+        modeHint.textContent = "โหมดนี้ใช้ได้กับลิงก์เท่านั้น เช่น https://example.com (ตอนนี้ QR จะเป็นข้อความธรรมดา)";
         modeHint.classList.add("warn");
       } else {
-        modeHint.textContent = "สแกนแล้วจะเข้าหน้าเว็บของเราก่อน แล้วค่อยไปที่ลิงก์ปลายทาง";
+        modeHint.textContent = "QR นี้ฝังลิงก์: " + getQrData();
       }
     }
 
