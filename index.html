@@ -639,11 +639,12 @@
     .mode-card {
       border: 1.5px solid var(--border);
       border-radius: 0.75rem;
-      padding: 0.7rem 0.5rem;
+      padding: 0.65rem 0.5rem;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: center;
-      gap: 0.3rem;
+      justify-content: center;
+      gap: 0.45rem;
       cursor: pointer;
       background: #fff;
       font-size: 0.8rem;
@@ -654,7 +655,7 @@
       transition: all 0.2s ease;
     }
 
-    .mode-card i { font-size: 1.1rem; }
+    .mode-card i { font-size: 0.95rem; }
 
     .mode-card:hover { border-color: var(--selected-border); background: var(--selected-bg); }
 
@@ -663,6 +664,36 @@
       background: var(--selected-bg);
       box-shadow: 0 0 0 2px var(--selected-border);
       color: var(--primary);
+    }
+
+    .mode-hint:empty { display: none; }
+
+    .advanced {
+      border: 1.5px solid var(--border);
+      border-radius: 0.75rem;
+      background: #f8fafc;
+    }
+    .advanced summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 0.75rem 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      user-select: none;
+    }
+    .advanced summary::-webkit-details-marker { display: none; }
+    .advanced summary .chev { margin-left: auto; font-size: 0.75rem; transition: transform 0.2s; }
+    .advanced[open] summary .chev { transform: rotate(180deg); }
+    .advanced[open] summary { color: var(--primary); }
+    .adv-body {
+      padding: 0.25rem 1rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
     }
 
     .mode-hint {
@@ -688,7 +719,7 @@
     <!-- ฝั่งปรับแต่ง (Scrollable Left) -->
     <div class="controls-side">
       <div class="header">
-        <h1><i class="fa-solid fa-wand-magic-sparkles"></i> ปรับแต่ง QR CODE</h1>
+        <h1><i class="fa-solid fa-wand-magic-sparkles"></i> สร้าง QR CODE</h1>
         <div class="header-actions">
           <button class="btn-scan" id="scan-image-btn">
             <i class="fa-solid fa-image"></i> จากรูป
@@ -719,6 +750,9 @@
         <p class="mode-hint" id="mode-hint"></p>
       </div>
 
+      <details class="advanced">
+        <summary><i class="fa-solid fa-sliders"></i> ตกแต่งเพิ่มเติม <i class="fa-solid fa-chevron-down chev"></i></summary>
+        <div class="adv-body">
       <div class="row-2">
         <div class="form-group">
           <label for="color-fg">สีจุด QR</label>
@@ -797,6 +831,8 @@
           <input type="file" id="logo-file" accept="image/*">
         </div>
       </div>
+        </div>
+      </details>
     </div>
 
     <!-- ฝั่งพรีวิวและดาวน์โหลด (Right Fixed) -->
@@ -942,7 +978,7 @@
         const target = normalizeUrl(qrData.value);
         if (target) {
           const base = location.origin + location.pathname;
-          return `${base}?go=${encodeURIComponent(target)}`;
+          return `${base}#${target.replace(/^https:\/\//, "")}`;
         }
       }
       return qrData.value || " ";
@@ -951,7 +987,7 @@
     function updateModeHint() {
       modeHint.classList.remove("warn");
       if (selectedMode === "direct") {
-        modeHint.textContent = "สแกนแล้วไปที่ลิงก์ปลายทางทันที";
+        modeHint.textContent = "";
       } else if (location.protocol === "file:") {
         modeHint.textContent = "ต้องเปิดจากเว็บที่ออนไลน์แล้วเท่านั้น (ตอนนี้เปิดจากไฟล์ในเครื่อง QR จะเป็นลิงก์ตรง)";
         modeHint.classList.add("warn");
@@ -959,9 +995,11 @@
         modeHint.textContent = "โหมดนี้ใช้ได้กับลิงก์เท่านั้น เช่น https://example.com (ตอนนี้ QR จะเป็นข้อความธรรมดา)";
         modeHint.classList.add("warn");
       } else {
-        modeHint.textContent = "QR นี้ฝังลิงก์: " + getQrData();
+        modeHint.textContent = "สแกนแล้วเข้าเว็บเราก่อน แล้วค่อยไปที่ลิงก์";
       }
     }
+
+    function ecLevel() { return logoUrl ? "Q" : "M"; }
 
     function updateQR() {
       updateModeHint();
@@ -971,6 +1009,7 @@
         height: size,
         data: getQrData(),
         image: logoUrl,
+        qrOptions: { errorCorrectionLevel: ecLevel() },
         dotsOptions: {
           color: colorFg.value,
           type: selectedDotStyle
@@ -1046,6 +1085,7 @@
         type: "canvas",
         data: getQrData(),
         image: logoUrl,
+        qrOptions: { errorCorrectionLevel: ecLevel() },
         dotsOptions: { color: colorFg.value, type: selectedDotStyle },
         backgroundOptions: { color: colorBg.value },
         imageOptions: { crossOrigin: "anonymous", margin: 6, imageSize: 0.3 },
@@ -1189,8 +1229,10 @@
 
     // --- ถ้าเข้ามาจากการสแกน QR แบบ "ผ่านเว็บเราก่อน" (?go=ลิงก์ปลายทาง) ---
     (function initRedirect() {
-      const target = new URLSearchParams(location.search).get("go");
-      if (target && isValidUrl(target)) {
+      let target = new URLSearchParams(location.search).get("go") || decodeURIComponent(location.hash.slice(1));
+      if (!target) return;
+      if (!/^https?:\/\//i.test(target)) target = "https://" + target;
+      if (isValidUrl(target)) {
         pendingUrl = target;
         showPromo(target);
       }
