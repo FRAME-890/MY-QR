@@ -549,6 +549,124 @@
       max-height: 200px;
       overflow-y: auto;
     }
+    .header-actions {
+      display: flex;
+      gap: 0.4rem;
+      flex-shrink: 0;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1.5px solid var(--border);
+      box-shadow: none;
+    }
+    .btn-outline:hover { background: #f8fafc; }
+
+    .link-box {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+      font-size: 0.85rem;
+      color: var(--primary);
+      word-break: break-all;
+      max-height: 90px;
+      overflow-y: auto;
+    }
+
+    .promo-card {
+      text-align: center;
+      align-items: center;
+    }
+
+    .promo-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 1rem;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      box-shadow: 0 10px 20px -5px rgba(99, 102, 241, 0.45);
+    }
+
+    .promo-card h2 { justify-content: center; }
+
+    .promo-text {
+      font-size: 0.9rem;
+      color: var(--text-sub);
+      line-height: 1.6;
+    }
+
+    .promo-dest {
+      width: 100%;
+      text-align: left;
+    }
+
+    .promo-dest small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      margin-bottom: 0.3rem;
+    }
+
+    .promo-full {
+      background: linear-gradient(160deg, #eef2ff, #f5f3ff);
+      backdrop-filter: none;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+
+    .mode-card {
+      border: 1.5px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.7rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+      cursor: pointer;
+      background: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      text-align: center;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+
+    .mode-card i { font-size: 1.1rem; }
+
+    .mode-card:hover { border-color: var(--selected-border); background: var(--selected-bg); }
+
+    .mode-card.active {
+      border-color: var(--selected-border);
+      background: var(--selected-bg);
+      box-shadow: 0 0 0 2px var(--selected-border);
+      color: var(--primary);
+    }
+
+    .mode-hint {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      line-height: 1.5;
+    }
+
+    .mode-hint.warn { color: #b45309; }
+
+    .btn:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
   </style>
 </head>
 <body>
@@ -558,14 +676,34 @@
     <div class="controls-side">
       <div class="header">
         <h1><i class="fa-solid fa-wand-magic-sparkles"></i> ปรับแต่ง QR CODE</h1>
-        <button class="btn-scan" id="open-scanner-btn">
-          <i class="fa-solid fa-qrcode"></i> สแกน QR
-        </button>
+        <div class="header-actions">
+          <button class="btn-scan" id="scan-image-btn">
+            <i class="fa-solid fa-image"></i> จากรูป
+          </button>
+          <button class="btn-scan" id="open-scanner-btn">
+            <i class="fa-solid fa-qrcode"></i> สแกน QR
+          </button>
+        </div>
       </div>
 
       <div class="form-group">
         <label for="qr-data">ข้อความ หรือ URL</label>
         <input type="text" id="qr-data" value="MY QR" placeholder="ป้อนข้อความหรือวาง URL...">
+      </div>
+
+      <div class="form-group">
+        <label>เมื่อมีคนสแกน QR นี้</label>
+        <div class="mode-grid" id="mode-grid">
+          <div class="mode-card active" data-value="direct">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            <span>ไปที่ลิงก์เลย</span>
+          </div>
+          <div class="mode-card" data-value="via-site">
+            <i class="fa-solid fa-star"></i>
+            <span>ผ่านเว็บเราก่อน</span>
+          </div>
+        </div>
+        <p class="mode-hint" id="mode-hint"></p>
       </div>
 
       <div class="row-2">
@@ -673,6 +811,30 @@
         <button class="btn-close" id="close-scanner-btn"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="reader"></div>
+      <button class="btn btn-outline" id="scan-image-in-modal-btn">
+        <i class="fa-solid fa-image"></i> เลือกรูปจากเครื่อง
+      </button>
+    </div>
+  </div>
+
+  <!-- input ไฟล์รูปสำหรับสแกน (ซ่อนไว้) + พื้นที่ซ่อนสำหรับถอดรหัสจากไฟล์ -->
+  <input type="file" id="scan-file-input" accept="image/*" style="display:none">
+  <div id="reader-file" style="display:none"></div>
+
+  <!-- หน้าโปรโมทเว็บก่อนไปลิงก์จริง (แสดงเมื่อมีคนสแกน QR ที่สร้างแบบ "ผ่านเว็บเราก่อน") -->
+  <div class="modal-overlay promo-full" id="promo-modal">
+    <div class="modal-card promo-card">
+      <div class="promo-logo"><i class="fa-solid fa-qrcode"></i></div>
+      <h2 id="promo-title">MY QR</h2>
+      <p class="promo-text" id="promo-text"></p>
+      <div class="promo-dest">
+        <small>ปลายทางที่กำลังจะไป</small>
+        <div class="link-box" id="promo-url"></div>
+      </div>
+      <button class="btn btn-primary" id="promo-continue-btn" disabled>
+        <i class="fa-solid fa-arrow-right"></i> <span id="promo-continue-label">กรุณารอสักครู่</span>
+      </button>
+      <button class="btn btn-outline" id="promo-cancel-btn">ไม่ไปต่อ / ดูเว็บ MY QR</button>
     </div>
   </div>
 
@@ -752,12 +914,42 @@
     const copyTextBtn = document.getElementById("copy-text-btn");
     const searchTextBtn = document.getElementById("search-text-btn");
 
+    let selectedMode = "direct";
+    const modeHint = document.getElementById("mode-hint");
+
+    // สร้างข้อมูลที่จะฝังใน QR ตามโหมดที่เลือก
+    function getQrData() {
+      const text = qrData.value.trim();
+      if (selectedMode === "via-site" && isValidUrl(text) && location.protocol !== "file:") {
+        const base = location.origin + location.pathname;
+        return `${base}?go=${encodeURIComponent(text)}`;
+      }
+      return qrData.value || " ";
+    }
+
+    function updateModeHint() {
+      const text = qrData.value.trim();
+      modeHint.classList.remove("warn");
+      if (selectedMode === "direct") {
+        modeHint.textContent = "สแกนแล้วไปที่ลิงก์ปลายทางทันที";
+      } else if (location.protocol === "file:") {
+        modeHint.textContent = "ต้องอัปโหลดเว็บนี้ขึ้นออนไลน์ก่อนจึงจะใช้โหมดนี้ได้ (ตอนนี้เปิดจากไฟล์ในเครื่อง QR จะเป็นลิงก์ตรง)";
+        modeHint.classList.add("warn");
+      } else if (!isValidUrl(text)) {
+        modeHint.textContent = "โหมดนี้ใช้ได้กับลิงก์ที่ขึ้นต้นด้วย http:// หรือ https:// เท่านั้น (ตอนนี้ QR จะเป็นข้อความธรรมดา)";
+        modeHint.classList.add("warn");
+      } else {
+        modeHint.textContent = "สแกนแล้วจะเข้าหน้าเว็บของเราก่อน แล้วค่อยไปที่ลิงก์ปลายทาง";
+      }
+    }
+
     function updateQR() {
+      updateModeHint();
       const size = parseInt(qrSize.value);
       qrCode.update({
         width: size,
         height: size,
-        data: qrData.value || " ",
+        data: getQrData(),
         image: logoUrl,
         dotsOptions: {
           color: colorFg.value,
@@ -788,6 +980,15 @@
         document.querySelectorAll('#corners-grid .style-card').forEach(c => c.classList.remove('active'));
         card.classList.add('active');
         selectedCornerStyle = card.getAttribute('data-value');
+        updateQR();
+      });
+    });
+
+    document.querySelectorAll('#mode-grid .mode-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('#mode-grid .mode-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        selectedMode = card.getAttribute('data-value');
         updateQR();
       });
     });
@@ -823,7 +1024,7 @@
         width: exportSize,
         height: exportSize,
         type: "canvas",
-        data: qrData.value || " ",
+        data: getQrData(),
         image: logoUrl,
         dotsOptions: { color: colorFg.value, type: selectedDotStyle },
         backgroundOptions: { color: colorBg.value },
@@ -867,16 +1068,7 @@
         config,
         (decodedText) => {
           stopScanner();
-
-          // ตรวจสอบว่าเป็น URL หรือไม่
-          if (isValidUrl(decodedText)) {
-            // เปิดลิงก์แท็บใหม่ทันที
-            window.open(decodedText, "_blank");
-          } else {
-            // หากเป็นข้อความทั่วไป ให้เปิด Modal แสดงผลลัพธ์
-            resultText.textContent = decodedText;
-            resultModal.classList.add("active");
-          }
+          handleScanResult(decodedText);
         },
         (errorMessage) => {}
       ).catch(err => {
@@ -900,6 +1092,119 @@
       const query = encodeURIComponent(resultText.textContent);
       window.open(`https://www.google.com/search?q=${query}`, "_blank");
     });
+
+    // =========================================================
+    // ตั้งค่าหน้าโปรโมท (แก้ข้อความตรงนี้ได้เลย)
+    // =========================================================
+    const PROMO_TITLE = "MY QR";
+    const PROMO_TEXT  = "สร้าง QR Code สวย ๆ ปรับแต่งสี รูปแบบ และใส่โลโก้ได้ฟรี ที่ MY QR";
+    const PROMO_WAIT_SECONDS = 4;
+
+    // --- Elements ---
+    const scanImageBtn = document.getElementById("scan-image-btn");
+    const scanImageInModalBtn = document.getElementById("scan-image-in-modal-btn");
+    const scanFileInput = document.getElementById("scan-file-input");
+
+    const promoModal = document.getElementById("promo-modal");
+    const promoUrl = document.getElementById("promo-url");
+    const promoContinueBtn = document.getElementById("promo-continue-btn");
+    const promoContinueLabel = document.getElementById("promo-continue-label");
+    const promoCancelBtn = document.getElementById("promo-cancel-btn");
+
+    document.getElementById("promo-title").textContent = PROMO_TITLE;
+    document.getElementById("promo-text").textContent = PROMO_TEXT;
+
+    let pendingUrl = "";
+    let promoTimer = null;
+
+    // --- จัดการผลลัพธ์ที่สแกนได้ (ใช้ร่วมกันทั้งกล้องและรูปภาพ) ---
+    function handleScanResult(text) {
+      if (isValidUrl(text)) {
+        // เปิดลิงก์ทันที (ถ้าเบราว์เซอร์บล็อกป๊อปอัป ให้แสดงผลลัพธ์แทน)
+        const w = window.open(text, "_blank");
+        if (!w) {
+          resultText.textContent = text;
+          resultModal.classList.add("active");
+        }
+      } else {
+        resultText.textContent = text;
+        resultModal.classList.add("active");
+      }
+    }
+
+    // --- สแกนจากรูปในเครื่อง ---
+    function pickImage() {
+      scanFileInput.click();
+    }
+
+    scanImageBtn.addEventListener("click", pickImage);
+    scanImageInModalBtn.addEventListener("click", pickImage);
+
+    scanFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      scanFileInput.value = "";
+      if (!file) return;
+
+      const fileScanner = new Html5Qrcode("reader-file");
+      try {
+        const decodedText = await fileScanner.scanFile(file, false);
+        stopScanner();
+        handleScanResult(decodedText);
+      } catch (err) {
+        alert("ไม่พบ QR Code ในรูปนี้ ลองใช้รูปที่คมชัดและเห็น QR ทั้งอันนะ");
+      } finally {
+        try { fileScanner.clear(); } catch (_) {}
+      }
+    });
+
+    // --- หน้าโปรโมทก่อนไปลิงก์จริง ---
+    function showPromo(url) {
+      promoUrl.textContent = url;
+      promoModal.classList.add("active");
+
+      let remaining = PROMO_WAIT_SECONDS;
+      promoContinueBtn.disabled = true;
+      promoContinueLabel.textContent = `กรุณารอ ${remaining} วินาที`;
+
+      clearInterval(promoTimer);
+      promoTimer = setInterval(() => {
+        remaining--;
+        if (remaining > 0) {
+          promoContinueLabel.textContent = `กรุณารอ ${remaining} วินาที`;
+        } else {
+          clearInterval(promoTimer);
+          promoContinueBtn.disabled = false;
+          promoContinueLabel.textContent = "กำลังไปยังลิงก์ปลายทาง...";
+          window.location.href = pendingUrl;
+        }
+      }, 1000);
+    }
+
+    function closePromo() {
+      clearInterval(promoTimer);
+      promoModal.classList.remove("active");
+    }
+
+    promoContinueBtn.addEventListener("click", () => {
+      clearInterval(promoTimer);
+      window.location.href = pendingUrl;
+    });
+
+    promoCancelBtn.addEventListener("click", () => {
+      closePromo();
+      history.replaceState(null, "", location.pathname);
+    });
+
+    // --- ถ้าเข้ามาจากการสแกน QR แบบ "ผ่านเว็บเราก่อน" (?go=ลิงก์ปลายทาง) ---
+    (function initRedirect() {
+      const target = new URLSearchParams(location.search).get("go");
+      if (target && isValidUrl(target)) {
+        pendingUrl = target;
+        showPromo(target);
+      }
+    })();
+
+    updateQR();
   </script>
 </body>
 </html>
