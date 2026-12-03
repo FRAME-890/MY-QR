@@ -696,6 +696,100 @@
       gap: 1.25rem;
     }
 
+    /* ===== กรอบ QR (Scan me) ===== */
+    .frame-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+    }
+    @media (max-width: 420px) {
+      .frame-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .frame-card {
+      border: 1.5px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.5rem 0.3rem 0.4rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.3rem;
+      cursor: pointer;
+      background: #fff;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+    .frame-card:hover { border-color: var(--selected-border); background: var(--selected-bg); }
+    .frame-card:active { transform: scale(0.97); }
+    .frame-card.active {
+      border-color: var(--selected-border);
+      background: var(--selected-bg);
+      box-shadow: 0 0 0 2px var(--selected-border);
+    }
+    .frame-card canvas {
+      height: 64px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+    }
+    .frame-card span {
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--text-sub);
+      text-align: center;
+    }
+    .frame-card.active span { color: var(--primary); font-weight: 700; }
+
+    /* ===== ตัวเลือกดาวน์โหลด ===== */
+    select, input[type="number"] {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      font-size: 16px;
+      color: var(--text-main);
+      border: 1.5px solid var(--border);
+      border-radius: 0.75rem;
+      background: #f8fafc;
+      outline: none;
+      transition: all 0.2s;
+    }
+    select:focus, input[type="number"]:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+    .export-opts {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .check-row input { width: 18px; height: 18px; accent-color: var(--primary); }
+    .check-row input:disabled + span { color: #94a3b8; }
+    #export-hint { white-space: pre-line; }
+    .checker {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #e5e7eb 25%, transparent 25%, transparent 75%, #e5e7eb 75%),
+        linear-gradient(45deg, #e5e7eb 25%, transparent 25%, transparent 75%, #e5e7eb 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 8px 8px;
+    }
+    .preview-side { justify-content: safe center; overflow-y: auto; }
+    @media (max-width: 767px) { .preview-side { overflow-y: visible; } }
+
     .mode-hint {
       word-break: break-all;
       font-size: 0.75rem;
@@ -748,6 +842,24 @@
           </div>
         </div>
         <p class="mode-hint" id="mode-hint"></p>
+      </div>
+
+      <div class="form-group">
+        <label>กรอบ Scan me</label>
+        <div class="frame-grid" id="frame-grid"></div>
+        <div class="row-2" id="frame-opts" style="display:none; margin-top:0.25rem;">
+          <div class="form-group">
+            <label for="frame-text">ข้อความบนกรอบ</label>
+            <input type="text" id="frame-text" value="Scan me!" maxlength="16">
+          </div>
+          <div class="form-group">
+            <label for="frame-color">สีกรอบ</label>
+            <div class="color-picker-wrapper">
+              <input type="color" id="frame-color" value="#ff7eb6">
+              <span id="frame-color-val" class="val-badge">#ff7eb6</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <details class="advanced">
@@ -841,7 +953,34 @@
         <div id="canvas-container"></div>
       </div>
 
-      <div style="width: 100%; max-width: 260px; display: flex; flex-direction: column; gap: 0.6rem;">
+      <div style="width: 100%; max-width: 290px; display: flex; flex-direction: column; gap: 0.6rem;">
+        <div class="export-opts">
+          <div class="form-group">
+            <label for="export-format">ชนิดไฟล์</label>
+            <select id="export-format">
+              <option value="png">PNG (คมชัด รองรับโปร่งใส)</option>
+              <option value="jpg">JPG (ไฟล์เล็ก)</option>
+              <option value="webp">WebP (เล็กและคมชัด)</option>
+              <option value="svg">SVG (เวกเตอร์ · ไม่มีกรอบ)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="export-size">ความละเอียด (ความกว้างรูป)</label>
+            <select id="export-size">
+              <option value="512">512 px · เว็บ / โซเชียล</option>
+              <option value="1024" selected>1024 px · มาตรฐาน</option>
+              <option value="2048">2048 px · งานพิมพ์</option>
+              <option value="4096">4096 px · พิมพ์ขนาดใหญ่</option>
+              <option value="custom">กำหนดเอง...</option>
+            </select>
+            <input type="number" id="export-custom" value="1500" min="64" max="6000" step="1" inputmode="numeric" style="display:none;" placeholder="64 - 6000 px">
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="export-transparent">
+            <span>พื้นหลังโปร่งใส</span>
+          </label>
+          <p class="mode-hint" id="export-hint"></p>
+        </div>
         <button class="btn btn-primary" id="download-btn">
           <i class="fa-solid fa-download"></i> ดาวน์โหลดรูปภาพ
         </button>
@@ -910,32 +1049,6 @@
     let selectedCornerStyle = "extra-rounded";
     let html5QrCode = null;
 
-    // Initialize QR Code Styling Object
-    const qrCode = new QRCodeStyling({
-      width: 220,
-      height: 220,
-      type: "canvas",
-      data: "MY QR",
-      image: "",
-      dotsOptions: {
-        color: "#0f172a",
-        type: selectedDotStyle
-      },
-      backgroundOptions: {
-        color: "#ffffff",
-      },
-      imageOptions: {
-        crossOrigin: "anonymous",
-        margin: 6,
-        imageSize: 0.3
-      },
-      cornersSquareOptions: {
-        type: selectedCornerStyle,
-        color: "#0f172a"
-      }
-    });
-
-    qrCode.append(document.getElementById("canvas-container"));
 
     // DOM Elements
     const qrData = document.getElementById("qr-data");
@@ -999,29 +1112,401 @@
       }
     }
 
+    // =========================================================
+    // กรอบ QR แบบ Scan me (วาดด้วย canvas · พิกัด 0-100 = ความกว้างของรูป)
+    // =========================================================
+    const FONT_STACK = '"Plus Jakarta Sans","Sarabun",sans-serif';
+    const PLATE_PAD = 4.5;
+
+    function hexToRgb(h) {
+      h = h.replace("#", "");
+      if (h.length === 3) h = h.split("").map(c => c + c).join("");
+      const n = parseInt(h, 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    function mix(a, b, t) {
+      const A = hexToRgb(a), B = hexToRgb(b);
+      return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join("");
+    }
+    function luma(hex) { const [r, g, b] = hexToRgb(hex); return 0.299 * r + 0.587 * g + 0.114 * b; }
+    function inkFor(hex) { return luma(hex) > 175 ? "#4a2f45" : "#ffffff"; }
+
+    function rrPath(ctx, x, y, w, h, r) {
+      r = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+    function heartPath(ctx, cx, cy, s) {
+      const t = s / 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + t * 0.95);
+      ctx.bezierCurveTo(cx - t * 1.7, cy - t * 0.1, cx - t * 0.8, cy - t * 1.3, cx, cy - t * 0.45);
+      ctx.bezierCurveTo(cx + t * 0.8, cy - t * 1.3, cx + t * 1.7, cy - t * 0.1, cx, cy + t * 0.95);
+      ctx.closePath();
+    }
+    function starPath(ctx, cx, cy, R, r) {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 ? r : R, a = -Math.PI / 2 + i * Math.PI / 5;
+        const x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.closePath();
+    }
+    function sparklePath(ctx, cx, cy, R) {
+      const r = R * 0.3;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const rad = i % 2 ? r : R, a = -Math.PI / 2 + i * Math.PI / 4;
+        const x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.closePath();
+    }
+    function drawPaw(ctx, cx, cy, s, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.ellipse(cx, cy + s * 0.25, s * 0.5, s * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+      [[-0.62, -0.35], [-0.22, -0.7], [0.22, -0.7], [0.62, -0.35]].forEach(([dx, dy]) => {
+        ctx.beginPath(); ctx.ellipse(cx + dx * s * 0.8, cy + dy * s * 0.8, s * 0.18, s * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    function drawText(ctx, text, cx, cy, maxW, size, color) {
+      let sz = size;
+      ctx.font = `700 ${sz}px ${FONT_STACK}`;
+      while (ctx.measureText(text).width > maxW && sz > 4) { sz -= 0.5; ctx.font = `700 ${sz}px ${FONT_STACK}`; }
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, cx, cy);
+    }
+    function drawPlate(ctx, f, o) {
+      rrPath(ctx, f.qx - PLATE_PAD, f.qy - PLATE_PAD, f.q + PLATE_PAD * 2, f.q + PLATE_PAD * 2, 5.5);
+      ctx.fillStyle = o.plate;
+      ctx.fill();
+    }
+
+    // h = ความสูงรูป (เมื่อกว้าง 100), qx/qy/q = ตำแหน่งและขนาดของ QR
+    const FRAMES = [
+      { id: "none", name: "ไม่มีกรอบ", color: "#ffffff", h: 100, qx: 5, qy: 5, q: 90, draw() {} },
+
+      { id: "bubble", name: "ลูกโป่งคำพูด", color: "#ff7eb6", h: 121, qx: 18, qy: 41, q: 64,
+        draw(ctx, o) {
+          const c = o.color;
+          ctx.lineJoin = "round"; ctx.lineCap = "round";
+          rrPath(ctx, 6, 33, 88, 84, 14);
+          ctx.fillStyle = mix(c, "#ffffff", 0.78); ctx.fill();
+          ctx.lineWidth = 2.4; ctx.strokeStyle = c; ctx.stroke();
+          drawPlate(ctx, this, o);
+          rrPath(ctx, 8, 3, 84, 22, 11);
+          ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(42, 23.6); ctx.lineTo(58, 23.6); ctx.lineTo(50, 33); ctx.closePath();
+          ctx.fillStyle = "#ffffff"; ctx.fill();
+          ctx.beginPath(); ctx.moveTo(42.6, 24.8); ctx.lineTo(50, 33); ctx.lineTo(57.4, 24.8); ctx.stroke();
+          drawText(ctx, o.text, 50, 14.2, 68, 10.5, mix(c, "#000000", 0.3));
+          ctx.fillStyle = c;
+          sparklePath(ctx, 3.8, 9, 2.8); ctx.fill();
+          sparklePath(ctx, 96.2, 9, 2.8); ctx.fill();
+        } },
+
+      { id: "cat", name: "แมวน้อย", color: "#ffa94d", h: 132, qx: 19, qy: 31, q: 62,
+        draw(ctx, o) {
+          const c = o.color, ink = inkFor(c), line = mix(c, "#000000", 0.22);
+          ctx.lineJoin = "round"; ctx.lineCap = "round";
+          [1, -1].forEach(m => {
+            const X = x => (m === 1 ? x : 100 - x);
+            ctx.beginPath(); ctx.moveTo(X(13), 34); ctx.lineTo(X(16), 7); ctx.lineTo(X(42), 26); ctx.closePath();
+            ctx.fillStyle = c; ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.fill(); ctx.stroke();
+            const inner = mix(c, "#ffffff", 0.7);
+            ctx.beginPath(); ctx.moveTo(X(19), 26); ctx.lineTo(X(20.5), 15); ctx.lineTo(X(31), 23); ctx.closePath();
+            ctx.fillStyle = inner; ctx.strokeStyle = inner; ctx.lineWidth = 2.4; ctx.fill(); ctx.stroke();
+          });
+          rrPath(ctx, 9, 24, 82, 104, 16); ctx.fillStyle = c; ctx.fill();
+          drawPlate(ctx, this, o);
+          ctx.strokeStyle = line; ctx.lineWidth = 1.2;
+          [[104, 1.5, 100], [110.5, 1, 110.5], [117, 1.5, 121]].forEach(([y, x2, y2]) => {
+            [1, -1].forEach(m => {
+              const X = x => (m === 1 ? x : 100 - x);
+              ctx.beginPath(); ctx.moveTo(X(9), y); ctx.lineTo(X(x2), y2); ctx.stroke();
+            });
+          });
+          drawText(ctx, o.text, 50, 113, 50, 10.5, ink);
+          drawPaw(ctx, 19, 113, 5, ink); drawPaw(ctx, 81, 113, 5, ink);
+        } },
+
+      { id: "bunny", name: "กระต่าย", color: "#b794f4", h: 142, qx: 19, qy: 41, q: 62,
+        draw(ctx, o) {
+          const c = o.color, ink = inkFor(c);
+          [1, -1].forEach(m => {
+            ctx.save();
+            ctx.translate(m === 1 ? 33 : 67, 20); ctx.rotate(m === 1 ? -0.13 : 0.13);
+            ctx.beginPath(); ctx.ellipse(0, 0, 8.5, 19, 0, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
+            ctx.beginPath(); ctx.ellipse(0, 1.5, 4.2, 13.5, 0, 0, Math.PI * 2); ctx.fillStyle = mix(c, "#ffffff", 0.72); ctx.fill();
+            ctx.restore();
+          });
+          rrPath(ctx, 9, 32, 82, 106, 16); ctx.fillStyle = c; ctx.fill();
+          drawPlate(ctx, this, o);
+          drawText(ctx, o.text, 50, 123, 50, 10.5, ink);
+          ctx.fillStyle = ink;
+          heartPath(ctx, 19.5, 123, 6); ctx.fill();
+          heartPath(ctx, 80.5, 123, 6); ctx.fill();
+        } },
+
+      { id: "cloud", name: "เมฆฟ้า", color: "#4aa3e8", h: 132, qx: 21, qy: 25, q: 58,
+        draw(ctx, o) {
+          const c = o.color, ink = inkFor(c);
+          const X0 = 10, Y0 = 12, W = 80, H = 112, R = 6.5;
+          ctx.fillStyle = c;
+          ctx.fillRect(X0, Y0, W, H);
+          const bump = (x, y) => { ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill(); };
+          for (let i = 0; i < 8; i++) { const x = X0 + W * i / 7; bump(x, Y0); bump(x, Y0 + H); }
+          for (let i = 1; i < 10; i++) { const y = Y0 + H * i / 10; bump(X0, y); bump(X0 + W, y); }
+          drawPlate(ctx, this, o);
+          drawText(ctx, o.text, 50, 106, 52, 11, ink);
+          ctx.fillStyle = ink;
+          sparklePath(ctx, 19, 106, 3.4); ctx.fill();
+          sparklePath(ctx, 81, 106, 3.4); ctx.fill();
+        } },
+
+      { id: "heart", name: "หัวใจ", color: "#ff6b81", h: 128, qx: 20, qy: 27, q: 60,
+        draw(ctx, o) {
+          const c = o.color;
+          ctx.lineJoin = "round";
+          rrPath(ctx, 6, 10, 88, 112, 18); ctx.fillStyle = c; ctx.fill();
+          drawPlate(ctx, this, o);
+          rrPath(ctx, 18, 98, 64, 17, 8.5); ctx.fillStyle = "#ffffff"; ctx.fill();
+          drawText(ctx, o.text, 50, 106.8, 54, 9.5, mix(c, "#000000", 0.3));
+          ctx.fillStyle = "#ffffff";
+          heartPath(ctx, 11.5, 106.8, 6.5); ctx.fill();
+          heartPath(ctx, 88.5, 106.8, 6.5); ctx.fill();
+          heartPath(ctx, 50, 11, 19); ctx.fillStyle = "#ffffff"; ctx.fill();
+          ctx.strokeStyle = c; ctx.lineWidth = 2.2; ctx.stroke();
+        } },
+
+      { id: "star", name: "ดวงดาว", color: "#4c4fcf", h: 132, qx: 20, qy: 27, q: 60,
+        draw(ctx, o) {
+          const c = o.color, gold = "#ffd84d";
+          const g = ctx.createLinearGradient(0, 8, 0, 126);
+          g.addColorStop(0, mix(c, "#ffffff", 0.18)); g.addColorStop(1, mix(c, "#000000", 0.28));
+          rrPath(ctx, 6, 8, 88, 118, 16); ctx.fillStyle = g; ctx.fill();
+          drawPlate(ctx, this, o);
+          const txt = luma(c) < 150 ? "#ffe680" : inkFor(c);
+          drawText(ctx, o.text, 50, 109, 54, 10.5, txt);
+          ctx.lineJoin = "round";
+          ctx.fillStyle = gold;
+          [[13.5, 16.5, 3.2], [86.5, 16.5, 3.2], [11, 101, 3], [89, 98, 3.8]].forEach(([x, y, R]) => { starPath(ctx, x, y, R, R * 0.46); ctx.fill(); });
+          starPath(ctx, 50, 12, 10.5, 4.8); ctx.fill();
+          ctx.strokeStyle = "#fff3b0"; ctx.lineWidth = 1.4; ctx.stroke();
+          ctx.fillStyle = txt;
+          sparklePath(ctx, 14, 112, 2.4); ctx.fill();
+          sparklePath(ctx, 86, 114, 2.4); ctx.fill();
+        } }
+    ];
+
+    let selectedFrame = "none";
+    const frameColors = Object.fromEntries(FRAMES.map(f => [f.id, f.color]));
+
+    // DOM: กรอบ + ตัวเลือกดาวน์โหลด
+    const frameOpts = document.getElementById("frame-opts");
+    const frameText = document.getElementById("frame-text");
+    const frameColor = document.getElementById("frame-color");
+    const frameColorVal = document.getElementById("frame-color-val");
+    const exportFormat = document.getElementById("export-format");
+    const exportSize = document.getElementById("export-size");
+    const exportCustom = document.getElementById("export-custom");
+    const exportTransparent = document.getElementById("export-transparent");
+    const exportHint = document.getElementById("export-hint");
+    const previewBox = document.getElementById("canvas-container");
+
+    let fontsReady = null;
+    function ensureFonts() {
+      if (!fontsReady) {
+        fontsReady = (document.fonts && document.fonts.load
+          ? Promise.all([document.fonts.load('700 20px "Plus Jakarta Sans"'), document.fonts.load('700 20px "Sarabun"')])
+          : Promise.resolve()).catch(() => {});
+      }
+      return fontsReady;
+    }
+
     function ecLevel() { return logoUrl ? "Q" : "M"; }
 
-    function updateQR() {
-      updateModeHint();
-      const size = parseInt(qrSize.value);
-      qrCode.update({
-        width: size,
-        height: size,
+    function makeQrConfig(px, transparentBg) {
+      return {
+        width: px,
+        height: px,
+        type: "canvas",
         data: getQrData(),
         image: logoUrl,
         qrOptions: { errorCorrectionLevel: ecLevel() },
-        dotsOptions: {
-          color: colorFg.value,
-          type: selectedDotStyle
-        },
-        backgroundOptions: {
-          color: colorBg.value,
-        },
-        cornersSquareOptions: {
-          type: selectedCornerStyle,
-          color: colorFg.value
-        }
+        dotsOptions: { color: colorFg.value, type: selectedDotStyle },
+        backgroundOptions: { color: transparentBg ? "transparent" : colorBg.value },
+        imageOptions: { crossOrigin: "anonymous", margin: 6, imageSize: 0.3 },
+        cornersSquareOptions: { type: selectedCornerStyle, color: colorFg.value }
+      };
+    }
+
+    function blobToImage(blob) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = reject;
+        img.src = url;
       });
+    }
+
+    async function buildQrImage(px, transparentBg) {
+      const gen = new QRCodeStyling(makeQrConfig(px, transparentBg));
+      const blob = await gen.getRawData("png");
+      return blobToImage(blob);
+    }
+
+    // รวม QR + กรอบ เป็นรูปเดียว (ใช้ทั้งพรีวิวและไฟล์ที่ดาวน์โหลด)
+    async function renderComposite(S, { transparent = false } = {}) {
+      await ensureFonts();
+      const f = FRAMES.find(x => x.id === selectedFrame) || FRAMES[0];
+      const noFrame = f.id === "none";
+      const k = S / 100;
+      const W = Math.round(S), H = Math.round(S * f.h / 100);
+      const qpx = Math.max(32, Math.round(f.q * k));
+      const img = await buildQrImage(qpx, noFrame && transparent);
+      const c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      const ctx = c.getContext("2d");
+      if (!transparent) {
+        ctx.fillStyle = noFrame ? colorBg.value : "#ffffff";
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.save();
+      ctx.scale(k, k);
+      f.draw(ctx, { color: frameColors[f.id], text: frameText.value.trim() || "Scan me!", plate: colorBg.value });
+      ctx.restore();
+      ctx.drawImage(img, Math.round(f.qx * k), Math.round(f.qy * k), qpx, qpx);
+      return c;
+    }
+
+    // --- พรีวิว ---
+    let previewToken = 0, previewTimer = null;
+    function schedulePreview() {
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(updatePreview, 60);
+    }
+    async function updatePreview() {
+      const token = ++previewToken;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const base = parseInt(qrSize.value);
+      const cssW = selectedFrame === "none" ? base : Math.round(base * 1.3);
+      const transparent = exportTransparent.checked && exportFormat.value !== "jpg";
+      try {
+        const c = await renderComposite(Math.round(cssW * dpr), { transparent });
+        if (token !== previewToken) return;
+        c.style.width = cssW + "px";
+        c.style.height = "auto";
+        previewBox.replaceChildren(c);
+        previewBox.classList.toggle("checker", transparent);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // --- ตัวเลือกดาวน์โหลด ---
+    function getExportSize() {
+      if (exportSize.value === "custom") {
+        const n = parseInt(exportCustom.value);
+        return Math.min(6000, Math.max(64, isNaN(n) ? 1024 : n));
+      }
+      return parseInt(exportSize.value);
+    }
+
+    function updateExportUI() {
+      const svgOpt = exportFormat.querySelector('option[value="svg"]');
+      svgOpt.disabled = selectedFrame !== "none";
+      if (svgOpt.disabled && exportFormat.value === "svg") exportFormat.value = "png";
+      const fmt = exportFormat.value;
+      exportTransparent.disabled = fmt === "jpg";
+      exportCustom.style.display = exportSize.value === "custom" ? "block" : "none";
+
+      const f = FRAMES.find(x => x.id === selectedFrame) || FRAMES[0];
+      const S = getExportSize();
+      const lines = [];
+      if (fmt === "svg") lines.push(`ไฟล์เวกเตอร์ ขยายได้ไม่แตก (${S} × ${S} px)`);
+      else lines.push(`ขนาดไฟล์ ${S} × ${Math.round(S * f.h / 100)} px`);
+      if (fmt === "jpg") lines.push("JPG ไม่รองรับพื้นหลังโปร่งใส (จะเป็นพื้นขาว)");
+      else if (exportTransparent.checked && selectedFrame !== "none") lines.push("นอกกรอบจะโปร่งใส ส่วนพื้นหลัง QR ในกรอบยังคงไว้เพื่อให้สแกนติดง่าย");
+      exportHint.textContent = lines.join("\n");
+    }
+
+    function updateQR() {
+      updateModeHint();
+      updateExportUI();
+      schedulePreview();
+    }
+
+    // --- รายการกรอบ ---
+    function fakeQr(ctx, x, y, s) {
+      const n = 9, m = s / n, dark = "#1e293b";
+      const finder = (gx, gy) => {
+        ctx.fillStyle = dark; ctx.fillRect(x + gx * m, y + gy * m, 3 * m, 3 * m);
+        ctx.fillStyle = "#fff"; ctx.fillRect(x + (gx + 0.55) * m, y + (gy + 0.55) * m, 1.9 * m, 1.9 * m);
+        ctx.fillStyle = dark; ctx.fillRect(x + (gx + 1) * m, y + (gy + 1) * m, m, m);
+      };
+      finder(0, 0); finder(n - 3, 0); finder(0, n - 3);
+      ctx.fillStyle = dark;
+      [[4, 0], [5, 1], [4, 2], [3, 3], [5, 3], [7, 4], [4, 4], [3, 5], [6, 5], [4, 6], [5, 7], [7, 7], [6, 6], [8, 8], [3, 8], [4, 8], [8, 5], [0, 4], [1, 5], [2, 4]]
+        .forEach(([a, b]) => ctx.fillRect(x + a * m, y + b * m, m * 0.9, m * 0.9));
+    }
+
+    async function renderThumbs() {
+      await ensureFonts();
+      document.querySelectorAll("#frame-grid canvas").forEach(cv => {
+        const f = FRAMES.find(x => x.id === cv.dataset.id);
+        const k = cv.width / 100;
+        const ctx = cv.getContext("2d");
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        ctx.save();
+        ctx.scale(k, k);
+        if (f.id === "none") {
+          rrPath(ctx, 3, 3, 94, 94, 10); ctx.fillStyle = "#ffffff"; ctx.fill();
+          ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2; ctx.stroke();
+          fakeQr(ctx, 16, 16, 68);
+        } else {
+          f.draw(ctx, { color: frameColors[f.id], text: "Scan me!", plate: "#ffffff" });
+          fakeQr(ctx, f.qx, f.qy, f.q);
+        }
+        ctx.restore();
+      });
+    }
+
+    function buildFrameGrid() {
+      const grid = document.getElementById("frame-grid");
+      FRAMES.forEach(f => {
+        const card = document.createElement("div");
+        card.className = "frame-card" + (f.id === selectedFrame ? " active" : "");
+        card.dataset.value = f.id;
+        const cv = document.createElement("canvas");
+        cv.width = 120; cv.height = Math.round(120 * f.h / 100); cv.dataset.id = f.id;
+        const sp = document.createElement("span");
+        sp.textContent = f.name;
+        card.append(cv, sp);
+        card.addEventListener("click", () => selectFrame(f.id));
+        grid.appendChild(card);
+      });
+      renderThumbs();
+    }
+
+    function selectFrame(id) {
+      selectedFrame = id;
+      document.querySelectorAll("#frame-grid .frame-card").forEach(c => c.classList.toggle("active", c.dataset.value === id));
+      frameOpts.style.display = id === "none" ? "none" : "grid";
+      if (id !== "none") {
+        frameColor.value = frameColors[id];
+        frameColorVal.textContent = frameColors[id];
+      }
+      updateQR();
     }
 
     // Style listeners
@@ -1077,21 +1562,58 @@
       updateQR();
     });
 
-    downloadBtn.addEventListener("click", () => {
-      const exportSize = 1024;
-      const hiResQR = new QRCodeStyling({
-        width: exportSize,
-        height: exportSize,
-        type: "canvas",
-        data: getQrData(),
-        image: logoUrl,
-        qrOptions: { errorCorrectionLevel: ecLevel() },
-        dotsOptions: { color: colorFg.value, type: selectedDotStyle },
-        backgroundOptions: { color: colorBg.value },
-        imageOptions: { crossOrigin: "anonymous", margin: 6, imageSize: 0.3 },
-        cornersSquareOptions: { type: selectedCornerStyle, color: colorFg.value }
-      });
-      hiResQR.download({ name: `qrcode_${Date.now()}`, extension: "png" });
+    frameText.addEventListener("input", updateQR);
+    frameColor.addEventListener("input", (e) => {
+      frameColors[selectedFrame] = e.target.value;
+      frameColorVal.textContent = e.target.value;
+      updateQR();
+      renderThumbs();
+    });
+    exportFormat.addEventListener("change", updateQR);
+    exportTransparent.addEventListener("change", updateQR);
+    exportSize.addEventListener("change", updateExportUI);
+    exportCustom.addEventListener("input", updateExportUI);
+
+    function saveBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    downloadBtn.addEventListener("click", async () => {
+      const fmt = exportFormat.value;
+      const S = getExportSize();
+      const name = `qrcode_${Date.now()}`;
+      const idleHtml = downloadBtn.innerHTML;
+      downloadBtn.disabled = true;
+      downloadBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังสร้างไฟล์...';
+      try {
+        if (fmt === "svg") {
+          const cfg = makeQrConfig(S, exportTransparent.checked);
+          cfg.type = "svg";
+          cfg.margin = Math.round(S * 0.05);
+          await new QRCodeStyling(cfg).download({ name, extension: "svg" });
+        } else {
+          const transparent = exportTransparent.checked && fmt !== "jpg";
+          const canvas = await renderComposite(S, { transparent });
+          const mime = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" }[fmt];
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, 0.95));
+          if (!blob) throw new Error("toBlob failed");
+          const ext = blob.type === "image/jpeg" ? "jpg" : blob.type === "image/webp" ? "webp" : "png";
+          saveBlob(blob, `${name}.${ext}`);
+        }
+      } catch (err) {
+        console.error(err);
+        alert("สร้างไฟล์ไม่สำเร็จ ลองลดความละเอียดลงแล้วลองใหม่อีกครั้ง");
+      } finally {
+        downloadBtn.disabled = false;
+        downloadBtn.innerHTML = idleHtml;
+      }
     });
 
     // --- Helper function: Check if text is valid URL ---
@@ -1238,6 +1760,7 @@
       }
     })();
 
+    buildFrameGrid();
     updateQR();
   </script>
 </body>
